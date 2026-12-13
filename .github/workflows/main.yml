@@ -18,9 +18,8 @@ concurrency:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: raven-luminari/demcal-fetcher
-  # Change these if Dockerfile / fetch_events.py are inside a subfolder
-  BUILD_CONTEXT: .
-  DOCKERFILE: ./Dockerfile
+  BUILD_CONTEXT: ./demcal
+  DOCKERFILE: ./demcal/Dockerfile
 
 jobs:
   build-and-push:
@@ -36,7 +35,7 @@ jobs:
       - name: Verify Dockerfile exists
         run: |
           if [ ! -f "${DOCKERFILE}" ]; then
-            echo "::error::Dockerfile not found at '${DOCKERFILE}'. Check filename casing (must be 'Dockerfile') and location."
+            echo "::error::Dockerfile not found at '${DOCKERFILE}'."
             ls -la "${BUILD_CONTEXT}"
             exit 1
           fi

@@ -19,9 +19,9 @@ env:
   REGISTRY: ghcr.io
   # GHCR requires strictly lowercase image paths (Raven-Luminari -> raven-luminari)
   IMAGE_NAME: raven-luminari/demcal-fetcher
-  # Change to "./demcal" if your Dockerfile/fetch_events.py live in a subfolder
-  BUILD_CONTEXT: .
-  DOCKERFILE: ./Dockerfile
+  # Dockerfile, fetch_events.py, and requirements.txt live in ./demcal
+  BUILD_CONTEXT: ./demcal
+  DOCKERFILE: ./demcal/Dockerfile
 
 jobs:
   build-and-push:
