@@ -96,6 +96,6 @@ export const REVIEW_FINDINGS: ReviewFinding[] = [
     issue:
       'Minimal Python images and some local virtualenvs lack system /usr/share/zoneinfo files, causing ZoneInfoNotFoundError.',
     fix:
-      'Added tzdata==2025.2 to requirements.txt alongside installing OS tzdata in Dockerfile.',
+      'Added tzdata==2026.6 (satisfying icalendar\'s tzdata>=2025.3 requirement) and upgraded to patched icalendar==7.3.3 / recurring-ical-events==3.10.3 alongside OS tzdata in Dockerfile.',
   },
 ];
