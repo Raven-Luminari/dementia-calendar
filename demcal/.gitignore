@@ -1,0 +1,16 @@
+# Secrets & generated calendar output
+.env
+.env.*
+!.env.example
+events.json
+.events.*.tmp
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

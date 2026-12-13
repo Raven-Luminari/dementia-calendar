@@ -1,0 +1,6 @@
+{
+  "name": "DemCal Release Workbench",
+  "description": "Code review, GHCR Docker publishing setup, unRAID guide, and live preview for the DemCal dementia-friendly calendar display.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

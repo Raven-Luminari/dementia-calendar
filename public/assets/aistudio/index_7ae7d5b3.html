@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Dementia-Friendly Calendar Agenda</title>
+  <link rel="apple-touch-icon" sizes="180x180" href="/calendar-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    :root {
+      --bg: #dfd2be;
+      --today-panel: #ffffff;
+      --future-panel: #fcf9f4;
+      --after-panel: #ebe1d2;
+      --today-border: #b5a490;
+      --future-border: #b8a793;
+      --after-border: #c8baa6;
+      --text: #14110f;
+      --muted: #4e4840;
+      --soft: #6d665d;
+      --clock: #171411;
+      --error-bg: #c5221f;
+      --error-text: #ffffff;
+      --today-shadow: 0 10px 28px rgba(39, 31, 24, 0.22);
+      --future-shadow: 0 4px 14px rgba(39, 31, 24, 0.12);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      -webkit-box-sizing: border-box;
+      -moz-box-sizing: border-box;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-color: #dfd2be;
+      background-color: var(--bg);
+    }
+
+    body {
+      font-family: var(--font);
+      color: #14110f;
+      color: var(--text);
+      line-height: 1.25;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .page {
+      width: 100%;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      padding: 16px;
+      padding: clamp(12px, 1.7vw, 22px);
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-orient: vertical;
+      -webkit-box-direction: normal;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .version-tag {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      font-size: 11px;
+      color: #8c8275;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      z-index: 10;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .topbar {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-pack: center;
+      -webkit-justify-content: center;
+      justify-content: center;
+      -webkit-box-align: center;
+      -webkit-align-items: center;
+      align-items: center;
+      padding: 0 24px;
+    }
+
+    .clock {
+      text-align: center;
+      color: #171411;
+      color: var(--clock);
+      letter-spacing: -0.01em;
+      line-height: 1.05;
+    }
+
+    .clock-line-2 {
+      font-size: 80px;
+      font-size: clamp(64px, 10vw, 132px);
+      font-weight: 900;
+      line-height: 0.95;
+    }
+
+    .status {
+      display: none;
+    }
+
+    .status.error {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      background-color: #c5221f;
+      background-color: var(--error-bg);
+      color: #ffffff;
+      color: var(--error-text);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: clamp(18px, 2.2vw, 26px);
+      font-weight: 700;
+    }
+
+    .days {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-orient: vertical;
+      -webkit-box-direction: normal;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-box-flex: 1;
+      -webkit-flex: 1 1 auto;
+      flex: 1 1 auto;
+      margin-top: 12px;
+    }
+
+    .day-card + .day-card {
+      margin-top: 18px;
+    }
+
+    .day-card {
+      min-width: 0;
+      min-height: 0;
+      border-radius: 18px;
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-orient: vertical;
+      -webkit-box-direction: normal;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+    }
+
+    .day-card.today {
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+      background-color: #ffffff;
+      border: 2px solid #b5a490;
+      box-shadow: var(--today-shadow);
+      padding: 20px;
+      padding: clamp(16px, 2vw, 28px) clamp(18px, 2.2vw, 28px);
+    }
+
+    .day-card.future {
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+      background-color: #fcf9f4;
+      border: 1.5px solid #b8a793;
+      box-shadow: var(--future-shadow);
+      padding: 16px 20px;
+      padding: clamp(14px, 1.7vw, 22px) clamp(18px, 2.4vw, 30px);
+    }
+
+    .day-header {
+      padding-bottom: 10px;
+    }
+
+    .day-label {
+      margin: 0;
+      color: #14110f;
+      color: var(--text);
+      letter-spacing: 0.01em;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .day-card.today .day-label {
+      font-size: 34px;
+      font-size: clamp(30px, 4vw, 60px);
+    }
+
+    .day-card.future .day-label {
+      font-size: 26px;
+      font-size: clamp(24px, 3vw, 46px);
+      color: #231f1a;
+    }
+
+    .events {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-orient: vertical;
+      -webkit-box-direction: normal;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+    }
+
+    .day-card.today .event + .event {
+      margin-top: 10px;
+    }
+
+    .day-card.future .future-line + .future-line,
+    .day-card.future .event + .event {
+      margin-top: 8px;
+    }
+
+    .event {
+      min-width: 0;
+    }
+
+    .day-card.today .event {
+      padding: 3px 0;
+    }
+
+    .event-main {
+      display: -webkit-box;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-box-align: start;
+      -webkit-align-items: flex-start;
+      align-items: flex-start;
+    }
+
+    .day-card.today .event-time {
+      -webkit-flex: 0 0 100px;
+      flex: 0 0 100px;
+      -webkit-flex: 0 0 clamp(90px, 12vw, 120px);
+      flex: 0 0 clamp(90px, 12vw, 120px);
+      text-align: center;
+      white-space: nowrap;
+      font-size: 24px;
+      font-size: clamp(22px, 2.6vw, 28px);
+      color: #4e4840;
+      color: var(--muted);
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .event-text {
+      -webkit-box-flex: 1;
+      -webkit-flex: 1 1 0px;
+      flex: 1 1 0px;
+      min-width: 0;
+      font-size: 24px;
+      font-size: clamp(22px, 2.8vw, 30px);
+      font-weight: 400;
+      line-height: 1.15;
+      word-wrap: break-word;
+    }
+
+    .tomorrow .future-line {
+      font-size: 24px;
+      font-size: clamp(22px, 2.8vw, 30px);
+      line-height: 1.15;
+    }
+
+    .future-line,
+    .empty {
+      color: #2d2721;
+      font-size: 22px;
+      font-size: clamp(19px, 2.4vw, 31px);
+      font-weight: 500;
+      line-height: 1.18;
+      word-wrap: break-word;
+    }
+
+    .future-prefix {
+      font-weight: 800;
+      color: #14110f;
+      color: var(--text);
+      margin-right: 6px;
+    }
+
+    .future-title {
+      font-weight: 500;
+    }
+
+    .future-time,
+    .future-location {
+      font-weight: 400;
+      color: #534a41;
+    }
+
+    /* Rest of week drawer */
+    .toggle-section {
+      margin-top: 20px;
+      text-align: center;
+      -webkit-flex: 0 0 auto;
+      flex: 0 0 auto;
+    }
+
+    .toggle-btn {
+      display: inline-block;
+      width: 100%;
+      max-width: 480px;
+      background-color: #ebe1d2;
+      color: #2e2821;
+      border: 2px solid #b8a793;
+      border-radius: 14px;
+      padding: 14px 20px;
+      font-size: clamp(18px, 2.4vw, 24px);
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(39, 31, 24, 0.12);
+      -webkit-appearance: none;
+      outline: none;
+    }
+
+    .toggle-btn:active {
+      background-color: #dfd2be;
+      transform: translateY(1px);
+    }
+
+    .after-tomorrow {
+      display: none;
+      margin-top: 18px;
+      background-color: #ebe1d2;
+      border: 1px solid #c8baa6;
+      box-shadow: 0 2px 8px rgba(39, 31, 24, 0.07);
+      padding: 16px 20px;
+      border-radius: 18px;
+    }
+
+    .after-tomorrow.is-visible {
+      display: block;
+    }
+
+    .after-tomorrow .day-header {
+      padding-bottom: 8px;
+    }
+
+    .after-tomorrow .day-label {
+      font-size: 24px;
+      font-size: clamp(22px, 2.6vw, 42px);
+      color: #3b342c;
+    }
+
+    .after-tomorrow .future-line + .future-line {
+      margin-top: 8px;
+    }
+
+    .after-tomorrow .future-line {
+      font-size: 18px;
+      font-size: clamp(16px, 1.5vw, 22px);
+      line-height: 1.25;
+      color: #3d352d;
+    }
+
+    .after-tomorrow .future-prefix {
+      color: #2b251e;
+      font-weight: 700;
+    }
+
+    .after-tomorrow .future-time,
+    .after-tomorrow .future-location {
+      color: #63584c;
+    }
+
+    @media (max-width: 700px) {
+      .clock-line-2 {
+        font-size: 72px;
+      }
+      .event-text,
+      .tomorrow .future-line {
+        font-size: 22px;
+      }
+      .day-card.today .event-time {
+        -webkit-flex: 0 0 85px;
+        flex: 0 0 85px;
+        font-size: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="version-tag">2026-08-31</div>
+    <header class="topbar" aria-label="Current time">
+      <div class="clock">
+        <div class="clock-line-2" id="clockLine2"></div>
+      </div>
+    </header>
+    <div id="status" class="status" aria-live="polite"></div>
+    <section id="days" class="days" aria-label="Today, tomorrow and week events"></section>
+  </main>
+
+  <script>
+    var REFRESH_MS = 30 * 1000;
+    var DAYS_TO_SHOW = 7;
+    var AUTO_CLOSE_MS = 30 * 1000; // Automatically collapses rest-of-week after 30 seconds
+    var EVENTS_JSON_URL = './events.json';
+
+    var statusEl = document.getElementById('status');
+    var daysEl = document.getElementById('days');
+    var clockLine2El = document.getElementById('clockLine2');
+
+    var isRestOfWeekOpen = false;
+    var restOfWeekTimer = null;
+
+    var timeFormatter, todayHeaderFormatter, weekdayShortFormatter, weekdayLongFormatter, dayMonthFormatter;
+
+    try {
+      timeFormatter = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
+      todayHeaderFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+      weekdayShortFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'short' });
+      weekdayLongFormatter = new Intl.DateTimeFormat('en-GB', { weekday: 'long' });
+      dayMonthFormatter = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+    } catch (e) {
+      var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      var daysFull = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      var daysShort = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+      timeFormatter = {
+        format: function(d) {
+          var h = d.getHours();
+          var m = d.getMinutes();
+          var suffix = h >= 12 ? 'pm' : 'am';
+          var h12 = h % 12 || 12;
+          return h12 + ':' + (m < 10 ? '0' + m : m) + ' ' + suffix;
+        }
+      };
+      todayHeaderFormatter = {
+        format: function(d) {
+          return daysFull[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+        }
+      };
+      weekdayShortFormatter = {
+        format: function(d) { return daysShort[d.getDay()]; }
+      };
+      weekdayLongFormatter = {
+        format: function(d) { return daysFull[d.getDay()]; }
+      };
+      dayMonthFormatter = {
+        format: function(d) { return d.getDate() + ' ' + months[d.getMonth()]; }
+      };
+    }
+
+    function setStatus(message, isError) {
+      if (!statusEl) return;
+      statusEl.textContent = message;
+      statusEl.className = isError ? 'status error' : 'status';
+    }
+
+    function startOfLocalDay(date) {
+      var d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function addDays(date, count) {
+      var d = new Date(date);
+      d.setDate(d.getDate() + count);
+      return d;
+    }
+
+    function toLocalKey(date) {
+      var y = date.getFullYear();
+      var m = String(date.getMonth() + 1);
+      if (m.length < 2) m = '0' + m;
+      var d = String(date.getDate());
+      if (d.length < 2) d = '0' + d;
+      return y + '-' + m + '-' + d;
+    }
+
+    function titleCase(text) {
+      return String(text).replace(/\w\S*/g, function(word) {
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      });
+    }
+
+    function updateClock() {
+      if (!clockLine2El) return;
+      clockLine2El.textContent = timeFormatter.format(new Date()).toLowerCase();
+    }
+
+    function escapeHtml(text) {
+      return String(text || '').replace(/[&<>"']/g, function(ch) {
+        switch (ch) {
+          case '&': return '&amp;';
+          case '<': return '&lt;';
+          case '>': return '&gt;';
+          case '"': return '&quot;';
+          case "'": return '&#39;';
+          default: return ch;
+        }
+      });
+    }
+
+    function getDisplayTitle(event) {
+      return event.displayTitle || event.title;
+    }
+
+    function formatDisplayTime(event) {
+      if (event.allDay) return '';
+      var match = String(event.displayTime || '').match(/^(\d{1,2}):(\d{2})$/);
+      if (!match) return event.displayTime || '';
+      var hours = Number(match[1]);
+      var minutes = match[2];
+      var suffix = hours >= 12 ? 'pm' : 'am';
+      var hour12 = hours % 12 || 12;
+      return hour12 + ':' + minutes + ' ' + suffix;
+    }
+
+    function shouldDisplayTodayEvent(event) {
+      if (event.allDay) return true;
+
+      var match = String(event.displayTime || '').match(/^(\d{1,2}):(\d{2})$/);
+      if (!match) return true;
+
+      var now = new Date();
+      var eventStartTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(match[1]), Number(match[2]), 0, 0);
+      var TWO_HOURS_MS = 2 * 60 * 60 * 1000;
+
+      return (now.getTime() - eventStartTime.getTime()) <= TWO_HOURS_MS;
+    }
+
+    function buildVisibleDays() {
+      var today = startOfLocalDay(new Date());
+      var list = [];
+      for (var i = 0; i < DAYS_TO_SHOW; i++) {
+        var date = addDays(today, i);
+        list.push({
+          date: date,
+          key: toLocalKey(date),
+          isToday: i === 0,
+          events: []
+        });
+      }
+      return list;
+    }
+
+    function normaliseEvents(payload) {
+      var visibleDays = buildVisibleDays();
+      var byDay = {};
+      for (var i = 0; i < visibleDays.length; i++) {
+        byDay[visibleDays[i].key] = visibleDays[i];
+      }
+
+      var rawEvents = (payload && payload.events) ? payload.events : [];
+      for (var j = 0; j < rawEvents.length; j++) {
+        var ev = rawEvents[j];
+        var day = byDay[ev.date];
+        if (!day) continue;
+        day.events.push({
+          allDay: !!ev.allDay,
+          title: ev.title || 'Event',
+          displayTitle: ev.displayTitle || '',
+          location: ev.location || '',
+          sortTime: ev.sortTime == null ? -1 : ev.sortTime,
+          displayTime: ev.time || ''
+        });
+      }
+
+      for (var k = 0; k < visibleDays.length; k++) {
+        visibleDays[k].events.sort(function(a, b) {
+          if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+          if (a.sortTime !== b.sortTime) return a.sortTime - b.sortTime;
+          return a.title.localeCompare(b.title);
+        });
+      }
+
+      return visibleDays;
+    }
+
+    function renderTodayEvent(event) {
+      var title = getDisplayTitle(event);
+      var location = (event.location || '').trim();
+      var eventText = location ? (title + ' – ' + location) : title;
+      var timeHtml = event.allDay
+        ? '<div class="event-time">All day</div>'
+        : '<div class="event-time">' + escapeHtml(formatDisplayTime(event)) + '</div>';
+
+      return '<article class="event">' +
+               '<div class="event-main">' +
+                 timeHtml +
+                 '<div class="event-text">' + escapeHtml(eventText) + '</div>' +
+               '</div>' +
+             '</article>';
+    }
+
+    function renderTodayCard(day) {
+      var visibleEvents = [];
+      for (var i = 0; i < day.events.length; i++) {
+        if (shouldDisplayTodayEvent(day.events[i])) {
+          visibleEvents.push(day.events[i]);
+        }
+      }
+
+      var items = '';
+      if (visibleEvents.length) {
+        for (var j = 0; j < visibleEvents.length; j++) {
+          items += renderTodayEvent(visibleEvents[j]);
+        }
+      } else {
+        items = '<div class="empty">Today you have nothing planned.</div>';
+      }
+
+      var dateStr = todayHeaderFormatter.format(day.date);
+
+      return '<section class="day-card today" aria-labelledby="today-heading">' +
+               '<div class="day-header">' +
+                 '<h1 class="day-label" id="today-heading">Today is ' + escapeHtml(dateStr) + '</h1>' +
+               '</div>' +
+               '<div class="events">' + items + '</div>' +
+             '</section>';
+    }
+
+    function renderTomorrowLine(event) {
+      var title = escapeHtml(getDisplayTitle(event));
+      var time = formatDisplayTime(event);
+      var timeText = event.allDay || !time ? '' : ' at <span class="future-time">' + escapeHtml(time) + '</span>';
+      var locationText = event.location ? ' – <span class="future-location">' + escapeHtml(event.location) + '</span>' : '';
+
+      return '<div class="future-line">' +
+               '<span class="future-title">' + title + '</span>' + timeText + locationText +
+             '</div>';
+    }
+
+    function renderTomorrowCard(day) {
+      var items = '';
+      if (day.events.length) {
+        for (var i = 0; i < day.events.length; i++) {
+          items += renderTomorrowLine(day.events[i]);
+        }
+      } else {
+        items = '<div class="empty">Nothing planned.</div>';
+      }
+
+      var shortWeekday = titleCase(weekdayShortFormatter.format(day.date));
+      var dateStr = dayMonthFormatter.format(day.date);
+
+      return '<section class="day-card future tomorrow" aria-labelledby="tomorrow-heading">' +
+               '<div class="day-header">' +
+                 '<h2 class="day-label" id="tomorrow-heading">Tomorrow (' + escapeHtml(shortWeekday) + ' ' + escapeHtml(dateStr) + ')</h2>' +
+               '</div>' +
+               '<div class="events">' + items + '</div>' +
+             '</section>';
+    }
+
+    function renderAfterTomorrowLine(day, event) {
+      var weekday = titleCase(weekdayLongFormatter.format(day.date));
+      var dateStr = dayMonthFormatter.format(day.date);
+      var prefix = weekday + ' ' + dateStr;
+
+      var title = escapeHtml(getDisplayTitle(event));
+      var time = formatDisplayTime(event);
+      var timeText = event.allDay || !time ? '' : ' at <span class="future-time">' + escapeHtml(time) + '</span>';
+      var locationText = event.location ? ' – <span class="future-location">' + escapeHtml(event.location) + '</span>' : '';
+
+      return '<div class="future-line">' +
+               '<span class="future-prefix">' + escapeHtml(prefix) + '</span>' +
+               '<span class="future-title">' + title + '</span>' + timeText + locationText +
+             '</div>';
+    }
+
+    function renderAfterTomorrowCard(days) {
+      var items = '';
+      for (var i = 0; i < days.length; i++) {
+        var day = days[i];
+        var weekday = titleCase(weekdayLongFormatter.format(day.date));
+        var dateStr = dayMonthFormatter.format(day.date);
+
+        if (!day.events.length) {
+          items += '<div class="future-line"><span class="future-prefix">' + escapeHtml(weekday) + ' ' + escapeHtml(dateStr) + '</span> Nothing planned</div>';
+        } else {
+          for (var j = 0; j < day.events.length; j++) {
+            items += renderAfterTomorrowLine(day, day.events[j]);
+          }
+        }
+      }
+
+      var visibleClass = isRestOfWeekOpen ? ' is-visible' : '';
+
+      return '<div class="toggle-section">' +
+               '<button id="toggleWeekBtn" class="toggle-btn" type="button" onclick="toggleRestOfWeek()">' +
+                 (isRestOfWeekOpen ? 'Hide Rest of the Week ▲' : 'Show Rest of the Week ▼') +
+               '</button>' +
+             '</div>' +
+             '<section id="restOfWeekCard" class="day-card future after-tomorrow' + visibleClass + '" aria-labelledby="after-tomorrow-heading">' +
+               '<div class="day-header">' +
+                 '<h2 class="day-label" id="after-tomorrow-heading">Rest of the Week</h2>' +
+               '</div>' +
+               '<div class="events">' + items + '</div>' +
+             '</section>';
+    }
+
+    function toggleRestOfWeek() {
+      isRestOfWeekOpen = !isRestOfWeekOpen;
+
+      var card = document.getElementById('restOfWeekCard');
+      var btn = document.getElementById('toggleWeekBtn');
+
+      if (card && btn) {
+        if (isRestOfWeekOpen) {
+          card.className = 'day-card future after-tomorrow is-visible';
+          btn.textContent = 'Hide Rest of the Week ▲';
+
+          // Auto close after 30s
+          if (restOfWeekTimer) clearTimeout(restOfWeekTimer);
+          restOfWeekTimer = setTimeout(function() {
+            isRestOfWeekOpen = false;
+            if (card) card.className = 'day-card future after-tomorrow';
+            if (btn) btn.textContent = 'Show Rest of the Week ▼';
+          }, AUTO_CLOSE_MS);
+        } else {
+          card.className = 'day-card future after-tomorrow';
+          btn.textContent = 'Show Rest of the Week ▼';
+          if (restOfWeekTimer) clearTimeout(restOfWeekTimer);
+        }
+      }
+    }
+
+    function render(days) {
+      if (!daysEl) return;
+      daysEl.innerHTML =
+        renderTodayCard(days[0]) +
+        renderTomorrowCard(days[1]) +
+        renderAfterTomorrowCard(days.slice(2));
+
+      updateClock();
+    }
+
+    function handleCalendarError() {
+      if (daysEl) daysEl.innerHTML = '';
+      setStatus('Unable to update calendar - contact your administrator', true);
+    }
+
+    function refreshCalendar() {
+      var url = EVENTS_JSON_URL + '?t=' + new Date().getTime();
+
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              var payload = JSON.parse(xhr.responseText);
+              render(normaliseEvents(payload));
+              setStatus('', false);
+            } catch (err) {
+              handleCalendarError();
+            }
+          } else {
+            handleCalendarError();
+          }
+        }
+      };
+      xhr.onerror = function() {
+        handleCalendarError();
+      };
+      xhr.send();
+    }
+
+    var wakeLock = null;
+    function requestWakeLock() {
+      if ('wakeLock' in navigator && navigator.wakeLock.request) {
+        navigator.wakeLock.request('screen').then(function(lock) {
+          wakeLock = lock;
+          wakeLock.addEventListener('release', function() {
+            wakeLock = null;
+          });
+        }).catch(function() {});
+      }
+    }
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && !wakeLock) {
+        requestWakeLock();
+      }
+    });
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    refreshCalendar();
+    setInterval(refreshCalendar, REFRESH_MS);
+    requestWakeLock();
+  </script>
+</body>
+</html>
