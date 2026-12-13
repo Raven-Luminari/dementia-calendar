@@ -19,6 +19,9 @@ env:
   REGISTRY: ghcr.io
   # GHCR requires strictly lowercase image paths (Raven-Luminari -> raven-luminari)
   IMAGE_NAME: raven-luminari/demcal-fetcher
+  # Change to "./demcal" if your Dockerfile/fetch_events.py live in a subfolder
+  BUILD_CONTEXT: .
+  DOCKERFILE: ./Dockerfile
 
 jobs:
   build-and-push:
@@ -29,17 +32,25 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Verify Dockerfile exists
+        run: |
+          if [ ! -f "${DOCKERFILE}" ]; then
+            echo "::error::Dockerfile not found at '${DOCKERFILE}'. Check filename casing (must be 'Dockerfile', not 'dockerfile' or 'Dockerfile.txt') and make sure it is committed to the repository root (or update BUILD_CONTEXT / DOCKERFILE)."
+            ls -la "${BUILD_CONTEXT}"
+            exit 1
+          fi
 
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -47,7 +58,7 @@ jobs:
 
       - name: Extract Docker metadata (tags & labels)
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
@@ -58,10 +69,10 @@ jobs:
             type=sha,prefix=sha-
 
       - name: Build and push Docker image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
-          context: .
-          file: ./Dockerfile
+          context: ${{ env.BUILD_CONTEXT }}
+          file: ${{ env.DOCKERFILE }}
           platforms: linux/amd64,linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
