@@ -31,5 +31,10 @@ docker run --rm \
   -v /mnt/user/appdata/demcal/www:/app \
   ghcr.io/raven-luminari/demcal-fetcher:latest
 ```
+## Update index.html
+
+```bash
+must be manually copied to /mnt/user/appdata/demcal/
+```
 
 See `help.txt` for full unRAID Docker GUI and User Scripts setup instructions.
